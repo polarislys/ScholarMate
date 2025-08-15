@@ -1,0 +1,27 @@
+# ????
+spring:
+  application:
+    name: ai-agent-fromzero
+
+  # Ollama??
+  ai:
+    ollama:
+      # Ollama?????????11434??
+      base-url: http://localhost:11434
+      chat:
+        # ????????????Ollama???
+        model: qwen0704
+        options:
+          # ??????
+          temperature: 0.7
+          top-p: 0.9
+
+# ?????
+server:
+  port: 8080
+
+# ????
+logging:
+  level:
+    org.springframework.ai: DEBUG
+    com.example.aichat: DEBUG
