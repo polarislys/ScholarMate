@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * 聊天控制器
@@ -46,6 +47,9 @@ public class ChatController {
                 return ResponseEntity.badRequest()
                         .body(createErrorResponse("消息不能为空"));
             }
+            String conversationId = (request.getConversationId() == null || request.getConversationId().trim().isEmpty())
+                    ? UUID.randomUUID().toString()
+                    : request.getConversationId().trim();
 
             // 调用聊天服务获取AI回复
             String aiResponse = chatService.chat(request.getMessage().trim());
@@ -101,6 +105,7 @@ public class ChatController {
      */
     public static class ChatRequest {
         private String message;
+        private String conversationId;
 
         // Getter和Setter
         public String getMessage() {
@@ -109,6 +114,13 @@ public class ChatController {
 
         public void setMessage(String message) {
             this.message = message;
+        }
+        public String getConversationId() {
+            return conversationId;
+        }
+
+        public void setConversationId(String conversationId) {
+            this.conversationId = conversationId;
         }
     }
 }

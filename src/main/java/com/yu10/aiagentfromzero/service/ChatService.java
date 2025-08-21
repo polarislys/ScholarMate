@@ -1,9 +1,12 @@
 package com.yu10.aiagentfromzero.service;
 
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
+import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 import org.springframework.ai.chat.prompt.SystemPromptTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -16,7 +19,7 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class ChatService {
-
+    private static final String GLOBAL_CONVERSATION_ID = "GLOBAL";
     private final ChatClient chatClient;
 
     // 系统提示词模板，用于设定AI的行为
@@ -25,6 +28,7 @@ public class ChatService {
         如果问题不清楚，请礼貌地请求澄清。
         请用中文回答。
         """;
+    private final MessageWindowChatMemory chatMemory;
 
     /**
      * 构造函数，注入ChatClient
@@ -33,33 +37,35 @@ public class ChatService {
      */
     @Autowired
     public ChatService(ChatModel chatModel) {
-        // 使用ChatClient.builder创建聊天客户端
+        // 使用窗口内存作为内置记忆实现（仅进程内存）
+        this.chatMemory = MessageWindowChatMemory.builder()
+                .maxMessages(20) // 可自行调整窗口大小
+                .build();
+
         this.chatClient = ChatClient.builder(chatModel)
+                .defaultAdvisors(MessageChatMemoryAdvisor.builder(this.chatMemory).build())
                 .build();
     }
-
-    /**
-     * 发送消息并获取AI回复
-     *
-     * @param userMessage 用户输入的消息
-     * @return AI的回复内容
-     */
     public String chat(String userMessage) {
+        return chat(GLOBAL_CONVERSATION_ID, userMessage);
+    }
+    public String chat(String conversationId, String userMessage) {
         try {
             SystemPromptTemplate systemPromptTemplate = new SystemPromptTemplate(SYSTEM_PROMPT);
-            // 创建包含系统提示词和用户消息的提示
-            Prompt prompt = new Prompt(
-                    systemPromptTemplate.createMessage(), // 创建系统消息
-                    new UserMessage(userMessage)
-            );
 
-            // 调用AI模型获取回复
-            String response = chatClient.prompt(prompt).call().content();
+            // 使用链式API以便注入 advisors 参数
+            String response = chatClient
+                    .prompt()
+                    .messages(
+                            systemPromptTemplate.createMessage(),
+                            new UserMessage(userMessage)
+                    )
+                    .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, conversationId))
+                    .call()
+                    .content();
 
             return response;
-
         } catch (Exception e) {
-            // 异常处理，返回友好的错误信息
             return "抱歉，我遇到了一些问题：" + e.getMessage();
         }
     }
