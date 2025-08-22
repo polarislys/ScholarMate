@@ -1,2 +1,10 @@
-/mvnw text eol=lf
-*.cmd text eol=crlf
+# 设置文本文件自动换行转换
+* text=auto
+
+# 强制将特定文件视为文本文件，即使它们通常不是
+*.java text
+*.md text
+
+# 强制将二进制文件视为不可文本，以防止Git转换
+*.jar binary
+*.png binary
