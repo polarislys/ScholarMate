@@ -1,6 +1,5 @@
 package com.yu10.aiagentfromzero.controller;
 
-
 import com.yu10.aiagentfromzero.service.ChatService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -81,7 +80,6 @@ public class ChatController {
         health.put("status", "UP");
         health.put("service", "Simple AI Chat");
         health.put("timestamp", System.currentTimeMillis());
-
         return ResponseEntity.ok(health);
     }
 
